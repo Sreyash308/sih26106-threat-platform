@@ -10,6 +10,7 @@ interface AnalystNotesProps {
   investigationId: string;
   initialStatus: string;
   initialNotes: AnalystNote[];
+  onNotesChange?: (notes: AnalystNote[]) => void;
   onStatusChange?: (newStatus: string) => void;
 }
 
@@ -18,6 +19,7 @@ export default function AnalystNotes({
   initialStatus,
   initialNotes = [],
   onStatusChange,
+  onNotesChange,
 }: AnalystNotesProps) {
   const [status, setStatus] = useState(initialStatus);
   const [notes, setNotes] = useState<AnalystNote[]>(initialNotes);
@@ -49,6 +51,7 @@ export default function AnalystNotes({
     try {
       const res = await addInvestigationNote(investigationId, author, noteContent);
       setNotes(res.notes || []);
+      onNotesChange?.(res.notes || []);
       setNoteContent("");
     } catch (err: any) {
       setErrorMsg(err.message || "Failed to add analyst note");

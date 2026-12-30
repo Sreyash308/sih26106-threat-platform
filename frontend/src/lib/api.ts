@@ -6,6 +6,7 @@ import {
 } from "./types";
 
 const API_BASE = process.env.NEXT_PUBLIC_API_URL || "/api";
+const standalone = !process.env.NEXT_PUBLIC_API_URL;
 
 // Local storage key constants for serverless persistence
 const LOCAL_STORAGE_INV_PREFIX = "sih_inv_";
@@ -164,7 +165,10 @@ export async function fetchInvestigations(params?: {
         const customList: InvestigationListItem[] = JSON.parse(customInvsJson);
         const serverIds = new Set((json.items || []).map((i: any) => i.id));
         const uniqueCustom = customList.filter((c) => !serverIds.has(c.id));
-        const combined = [...uniqueCustom, ...(json.items || [])];
+        const serverItems = (json.items || []).map((item: InvestigationListItem) =>
+          standalone ? customList.find((local) => local.id === item.id) ?? item : item
+        );
+        const combined = [...uniqueCustom, ...serverItems];
         return {
           total: (json.total || 0) + uniqueCustom.length,
           page: json.page || 1,
@@ -193,7 +197,11 @@ export async function fetchInvestigations(params?: {
 }
 
 export async function fetchInvestigation(id: string): Promise<InvestigationDetail> {
-  // First attempt: Remote / serverless API fetch
+  if (standalone) {
+    const current = getFromClientStorage(id);
+    if (current) return current;
+  }
+
   try {
     const res = await fetch(`${API_BASE}/v1/investigations/${id}`, { cache: "no-store" });
     if (res.ok) {
@@ -224,6 +232,7 @@ export async function updateInvestigationStatus(id: string, status: string): Pro
     saveToClientStorage(local);
   }
 
+  if (standalone) return;
   try {
     await fetch(`${API_BASE}/v1/investigations/${id}/status`, {
       method: "PATCH",
@@ -251,6 +260,11 @@ export async function addInvestigationNote(id: string, author: string, note: str
     saveToClientStorage(local);
   }
 
+  // Never send notes from the standalone UI into the shared demo store.
+  if (standalone) {
+    if (!local) throw new Error("Browser storage is unavailable for this case.");
+    return { notes: local.notes };
+  }
   try {
     const res = await fetch(`${API_BASE}/v1/investigations/${id}/notes`, {
       method: "POST",
@@ -278,6 +292,7 @@ export async function deleteInvestigation(id: string): Promise<void> {
     }
   }
 
+  if (standalone) return;
   try {
     await fetch(`${API_BASE}/v1/investigations/${id}`, {
       method: "DELETE",

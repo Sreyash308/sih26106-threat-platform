@@ -718,7 +718,10 @@ export function runForensicAnalysis(
     },
   };
 
-  // Persist to in-memory store
+  // This process is shared across visitors. Only the bundled samples belong here.
+  // The browser caches its own uploaded cases, or FastAPI can provide persistence.
+  if (!presetId) return result;
+
   investigationsStore.set(investigationId, {
     analysis: result,
     rawHeaders: headerText,

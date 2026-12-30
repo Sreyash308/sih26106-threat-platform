@@ -1,0 +1,17 @@
+{
+  "schema": "sih26106.summary.v1",
+  "severity": "SAFE",
+  "threat_score": 12,
+  "header_trust_score": 90,
+  "reported_authentication": {
+    "spf": "PASS",
+    "dkim": "NONE",
+    "dmarc": "PASS"
+  },
+  "counts": {
+    "urls": 1,
+    "attachments": 0,
+    "routing_hops": 1,
+    "threat_factors": 0
+  }
+}
