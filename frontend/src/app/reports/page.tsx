@@ -2,11 +2,12 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { FileText, FileDown, Download, ExternalLink, RefreshCw } from "lucide-react";
+import { FileText, FileDown, ExternalLink, RefreshCw } from "lucide-react";
 import { fetchInvestigations, fetchInvestigation } from "@/lib/api";
 import { InvestigationListItem } from "@/lib/types";
 import { formatDate, getSeverityStyle } from "@/lib/utils";
-import { exportInvestigationPDF, exportInvestigationJSON } from "@/lib/report-export";
+import JsonExport from "@/components/reports/JsonExport";
+import { exportInvestigationPDF } from "@/lib/report-export";
 
 export default function ReportsPage() {
   const [items, setItems] = useState<InvestigationListItem[]>([]);
@@ -40,7 +41,7 @@ export default function ReportsPage() {
           Executive & Technical Forensic Reports
         </h1>
         <p className="text-slate-400 text-xs mt-1">
-          Export court-admissible and SOC-ready PDF investigation reports and full machine-readable JSON forensic archives.
+          Choose JSON to preview a summary or download a full case. PDF reports include case details.
         </p>
       </div>
 
@@ -99,42 +100,31 @@ export default function ReportsPage() {
                       <td className="py-3.5 px-4 text-slate-400 text-[11px]">
                         {formatDate(inv.created_at)}
                       </td>
-                      <td className="py-3.5 px-4 text-right space-x-2">
-                        <Link
-                          href={`/investigations/${inv.id}`}
-                          className="inline-flex items-center gap-1 px-2.5 py-1 rounded bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-semibold transition-colors border border-surface-border"
-                        >
-                          <span>View Case</span>
-                          <ExternalLink className="w-3 h-3" />
-                        </Link>
-                        <button
-                          onClick={async () => {
-                            try {
-                              const detail = await fetchInvestigation(inv.id);
-                              exportInvestigationPDF(detail);
-                            } catch (e: any) {
-                              alert(e.message || "Failed to load case dossier for report generation.");
-                            }
-                          }}
-                          className="inline-flex items-center gap-1 px-2.5 py-1 rounded bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold shadow-sm transition-colors cursor-pointer"
-                        >
-                          <FileDown className="w-3 h-3" />
-                          <span>PDF Report</span>
-                        </button>
-                        <button
-                          onClick={async () => {
-                            try {
-                              const detail = await fetchInvestigation(inv.id);
-                              exportInvestigationJSON(detail);
-                            } catch (e: any) {
-                              alert(e.message || "Failed to load case dossier.");
-                            }
-                          }}
-                          className="inline-flex items-center gap-1 px-2.5 py-1 rounded bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-semibold transition-colors border border-surface-border cursor-pointer"
-                        >
-                          <Download className="w-3 h-3" />
-                          <span>JSON</span>
-                        </button>
+                      <td className="py-3.5 px-4 text-right">
+                        <div className="flex flex-wrap items-center justify-end gap-2">
+                          <Link
+                            href={`/investigations/${inv.id}`}
+                            className="inline-flex items-center gap-1 px-2.5 py-1 rounded bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-semibold transition-colors border border-surface-border"
+                          >
+                            <span>View Case</span>
+                            <ExternalLink className="w-3 h-3" />
+                          </Link>
+                          <button
+                            onClick={async () => {
+                              try {
+                                const detail = await fetchInvestigation(inv.id);
+                                exportInvestigationPDF(detail);
+                              } catch (e: any) {
+                                alert(e.message || "Failed to load case dossier for report generation.");
+                              }
+                            }}
+                            className="inline-flex items-center gap-1 px-2.5 py-1 rounded bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold shadow-sm transition-colors cursor-pointer"
+                          >
+                            <FileDown className="w-3 h-3" />
+                            <span>PDF Report</span>
+                          </button>
+                          <JsonExport id={inv.id} />
+                        </div>
                       </td>
                     </tr>
                   );

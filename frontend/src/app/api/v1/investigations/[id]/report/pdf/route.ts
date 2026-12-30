@@ -1,3 +1,4 @@
+import { escapeReportText as text } from "@/lib/report-text.mjs";
 import { NextRequest, NextResponse } from "next/server";
 import { toInvestigationDetail } from "@/lib/forensic-engine";
 
@@ -15,7 +16,7 @@ export async function GET(_req: NextRequest, { params }: { params: { id: string 
 <html>
 <head>
   <meta charset="utf-8"/>
-  <title>Forensic Report - ${detail.id}</title>
+  <title>Forensic Report - ${text(detail.id)}</title>
   <style>
     body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; margin: 40px; color: #1e293b; line-height: 1.5; }
     .header { border-bottom: 2px solid #3b82f6; padding-bottom: 12px; margin-bottom: 24px; }
@@ -35,24 +36,24 @@ export async function GET(_req: NextRequest, { params }: { params: { id: string 
 <body>
   <div class="header">
     <div style="float: right;">
-      <span class="badge ${detail.severity.toLowerCase()}">${detail.severity} (Score: ${detail.threat_score}/100)</span>
+      <span class="badge ${text(detail.severity.toLowerCase())}">${text(detail.severity)} (Score: ${text(detail.threat_score)}/100)</span>
     </div>
     <h1>SIH26106 SOC Digital Forensics & Threat Report</h1>
-    <div style="font-size: 12px; color: #64748b; margin-top: 4px;">Case ID: ${detail.id} | Generated: ${new Date().toISOString()}</div>
+    <div style="font-size: 12px; color: #64748b; margin-top: 4px;">Case ID: ${text(detail.id)} | Generated: ${new Date().toISOString()}</div>
   </div>
 
   <div class="grid">
     <div class="card">
-      <strong>Subject:</strong> ${detail.subject}<br/>
-      <strong>Sender (From):</strong> ${detail.sender}<br/>
-      <strong>Recipient (To):</strong> ${detail.recipient}<br/>
-      <strong>Transmission Date:</strong> ${detail.email_date}
+      <strong>Subject:</strong> ${text(detail.subject)}<br/>
+      <strong>Sender (From):</strong> ${text(detail.sender)}<br/>
+      <strong>Recipient (To):</strong> ${text(detail.recipient)}<br/>
+      <strong>Transmission Date:</strong> ${text(detail.email_date)}
     </div>
     <div class="card">
-      <strong>Header Trust Score:</strong> ${detail.header_trust_score}/100<br/>
-      <strong>SPF Alignment:</strong> ${detail.spf_status}<br/>
-      <strong>DKIM Alignment:</strong> ${detail.dkim_status}<br/>
-      <strong>DMARC Alignment:</strong> ${detail.dmarc_status}
+      <strong>Header Trust Score:</strong> ${text(detail.header_trust_score)}/100<br/>
+      <strong>SPF Alignment:</strong> ${text(detail.spf_status)}<br/>
+      <strong>DKIM Alignment:</strong> ${text(detail.dkim_status)}<br/>
+      <strong>DMARC Alignment:</strong> ${text(detail.dmarc_status)}
     </div>
   </div>
 
@@ -70,10 +71,10 @@ export async function GET(_req: NextRequest, { params }: { params: { id: string 
       ${(detail.analysis.threat_factors || [])
         .map(
           (f) => `<tr>
-            <td>${f.category}</td>
-            <td><strong>${f.factor}</strong><br/><small style="color:#64748b;">${f.description}</small></td>
-            <td class="factor-pts">+${f.points}</td>
-            <td><code>${f.evidence}</code></td>
+            <td>${text(f.category)}</td>
+            <td><strong>${text(f.factor)}</strong><br/><small style="color:#64748b;">${text(f.description)}</small></td>
+            <td class="factor-pts">+${text(f.points)}</td>
+            <td><code>${text(f.evidence)}</code></td>
           </tr>`
         )
         .join("")}
@@ -95,11 +96,11 @@ export async function GET(_req: NextRequest, { params }: { params: { id: string 
       ${(detail.analysis.routing_hops || [])
         .map(
           (h) => `<tr>
-            <td>#${h.hop_number}</td>
-            <td>${h.from_hostname || h.from_ip}</td>
-            <td>${h.by_hostname || h.by_ip}</td>
-            <td>${h.city}, ${h.country}</td>
-            <td>${h.ip_classification}</td>
+            <td>#${text(h.hop_number)}</td>
+            <td>${text(h.from_hostname || h.from_ip)}</td>
+            <td>${text(h.by_hostname || h.by_ip)}</td>
+            <td>${text(h.city)}, ${text(h.country)}</td>
+            <td>${text(h.ip_classification)}</td>
           </tr>`
         )
         .join("")}

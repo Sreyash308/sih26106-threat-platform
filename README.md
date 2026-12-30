@@ -1,4 +1,6 @@
-# SIH26106: AI-Powered Email Threat Detection, GeoLocation & Forensic Intelligence Platform
+# SIH26106 · Email investigation toolkit
+
+Inspect a sample email, follow its relay path and review the factors behind its threat score. This project began as a Smart India Hackathon prototype.
 
 [![Vercel](https://img.shields.io/badge/Vercel-Live_Deployment-black.svg?logo=vercel&logoColor=white)](https://frontend-lake-ten-eg3jz3wr5r.vercel.app)
 [![GitHub](https://img.shields.io/badge/GitHub-Sreyash308%2Fsih26106--threat--platform-181717.svg?logo=github&logoColor=white)](https://github.com/Sreyash308/sih26106-threat-platform)
@@ -17,17 +19,42 @@
 
 ---
 
-## 1. Executive Summary & Problem Statement
+## Try a case summary offline
 
-Modern enterprise environments face an onslaught of sophisticated email threats—from credential harvesting and Business Email Compromise (BEC) to executive impersonation and weaponized multi-stage attachments. Existing email security gateways often operate as opaque "black boxes," delivering binary verdicts without explaining **why** a message was flagged or tracing the **geographic network trajectory** traversed by the malicious payload.
+Review the scores for a sample email without sharing its sender, subject, links or notes. After cloning the repository, run this from the project root with Node.js 22 or later. The converter uses only Node built-ins and works without a server, network connection or npm install.
 
-**SIH26106 Platform** is a Security Operations Center (SOC) grade digital forensics and threat intelligence platform. It ingests raw `.eml` files or pasted RFC 2822 headers/bodies and executes a rigorous **20-stage forensic pipeline**:
+```sh
+node frontend/scripts/summarize.mjs < examples/case.json
+```
+
+Compare the [synthetic input](examples/case.json) with the [expected summary](examples/summary.json). To convert a full browser or FastAPI JSON export, use a separate output filename.
+
+```sh
+node frontend/scripts/summarize.mjs < full-case.json > summary.json
+```
+
+In the web app, open **Reports** or an investigation and choose **JSON → Summary**. Review the preview before downloading. **Full case** retains the original archive format and includes sensitive fields. The API's JSON export remains a full case.
+
+The `sih26106.summary.v1` file contains only severity, two scores, reported authentication results and four counts. The converter builds a new object. Unknown labels become `UNKNOWN`, and missing or malformed counts and scores become `null`. A zero count means the source contains an empty list. Invalid files produce a nonzero exit code and no report.
+
+**Privacy limits.** A distinctive combination of scores and counts could still identify a case. The summary option changes only the downloaded file. The standalone console sends uploads to the server for processing but keeps uploaded cases and UI notes in this browser’s local storage. Anyone using the same browser profile can read them. The shared case list contains only bundled samples. The optional Python backend stores cases on the server. Use the bundled synthetic examples on public demos. Treat all scores as heuristics, and confirm findings independently.
+
+### Contributing
+
+Run `npm test --prefix frontend` for the standalone export tests. To check the app, run `npm ci --prefix frontend` and `npm run build --prefix frontend`. After building, run `cd frontend && node --test tests/integration/reports.test.mjs` to check the local server. When changing the summary format, include a synthetic input, the exact expected result and a check that private fields stay out of the output. Please keep real emails, headers, tokens and analyst notes out of issues and pull requests.
+
+---
+
+## 1. Project overview
+
+The platform accepts raw `.eml` files or pasted headers and message bodies. The standalone Next.js app and Python backend use separate analysis engines. Results can differ between them.
+
 1. Unpacks MIME structures and decodes RFC 2047 multi-charset headers.
 2. Evaluates SPF, DKIM, and DMARC alignment to compute an independent **Header Trust Score (0–100)**.
 3. Performs Sender anomaly detection (lookalike domains, punycode, display-name spoofing, Reply-To mismatches).
 4. Forensically reconstructs the chronological relay hop order from reverse `Received:` headers.
 5. Classifies all IP addresses (Public, Private, Loopback, Documentation) and maps geographic coordinates with interactive Leaflet flight polyline routes.
-6. Extracts all URLs and detects obfuscations, anchor mismatches, and raw IP destinations without crawling (100% SSRF-safe).
+6. Extracts all URLs and detects obfuscations, anchor mismatches, and raw IP destinations without following the links.
 7. Identifies cryptocurrency addresses (Bitcoin, Ethereum) embedded in extortion or ransomware lures.
 8. Computes cryptographic hashes (SHA-256, SHA-1, MD5) for attachments and flags dangerous/double extensions (`.pdf.exe`).
 9. Analyzes linguistic urgency and social-engineering intent via a dual-engine NLP system (TF-IDF classifier + rule-based heuristic scoring).
@@ -40,7 +67,7 @@ Modern enterprise environments face an onslaught of sophisticated email threats�
 ## 2. Core Product Principles
 
 ### Honest Provenance & Threat Labeling
-In accordance with strict digital forensics standards, this platform **never fabricates threat intelligence**:
+Check the provider label before interpreting a result. Demo cases include simulated values.
 - **Real Intelligence:** Data verified by an active, configured provider (e.g., VirusTotal, AbuseIPDB).
 - **Heuristic Analysis:** Internal algorithmic evaluations (e.g., lexical entropy, regex rules, TF-IDF).
 - **Demo Intelligence:** Synthetic lab simulations explicitly badged as `[Demo Intelligence]`.
@@ -207,15 +234,15 @@ sih26106-threat-platform/
 ## 7. Installation & Local Setup
 
 ### Prerequisites
-- **Python:** 3.10 or 3.11 installed
-- **Node.js:** v18.0.0 or v20.0.0+ with `npm`
+- **Python:** 3.10+ for FastAPI only
+- **Node.js:** 22 or later with `npm` for the steps below
 - **Git:** Version control
 
 ### Option A: Running Locally
 
 #### 1. Backend Setup
 ```bash
-cd sih26106-threat-platform/backend
+cd sih26106-threat-platform
 
 # Create virtual environment
 python -m venv .venv
@@ -227,10 +254,10 @@ python -m venv .venv
 source .venv/bin/activate
 
 # Install dependencies
-pip install -r requirements.txt
+pip install -r backend/requirements.txt
 
 # Start FastAPI server on port 8000
-python -m uvicorn main:app --host 127.0.0.1 --port 8000 --reload
+python -m uvicorn backend.main:app --host 127.0.0.1 --port 8000 --reload
 ```
 The backend will automatically create `email_threat.db` SQLite database and seed initial demo investigations.
 - **Backend API:** `http://127.0.0.1:8000`
@@ -238,6 +265,9 @@ The backend will automatically create `email_threat.db` SQLite database and seed
 - **Health Check:** `http://127.0.0.1:8000/api/health`
 
 #### 2. Frontend Setup
+
+The console uses the built-in Next.js API by default. This mode can run the sample cases without the Python service. For a local FastAPI backend set `NEXT_PUBLIC_API_URL=http://127.0.0.1:8000/api` in `frontend/.env.local` **before** starting or building the frontend. Start in a fresh terminal from the parent of the repository.
+
 ```bash
 cd sih26106-threat-platform/frontend
 
@@ -295,7 +325,7 @@ Copy `.env.example` to `.env` in the backend directory to customize external int
 The platform includes 18 automated unit and integration tests covering the complete forensic pipeline:
 
 ```bash
-cd sih26106-threat-platform/backend
+cd sih26106-threat-platform
 
 # Run pytest using the virtual environment
 # Linux / macOS:
@@ -361,7 +391,7 @@ $$\text{Threat Score} = \min\left(100, \sum \text{Factor Points}\right)$$
 | | Malformed / Anomaly in `Received:` Sequence | +8 |
 
 ### Severity Thresholds
-- **0 – 19: SAFE** (Green) — Normal verified business communication
+- **0 – 19: SAFE** (Green) — Low heuristic score. Review the context before trusting the message.
 - **20 – 39: LOW** (Blue) — Minor anomalies or missing optional records
 - **40 – 59: MEDIUM** (Amber) — Mismatched headers or high-entropy URLs
 - **60 – 79: HIGH** (Orange) — Multiple failed authentication checks or suspicious macros
@@ -379,7 +409,7 @@ $$\text{Threat Score} = \min\left(100, \sum \text{Factor Points}\right)$$
 6. **Review URL & Attachment Forensics:** Inspect the URLs table showing the anchor mismatch (`https://account.microsoft.com/...` pointing to `203.0.113.195`). Copy the attachment SHA-256 hash with one click.
 7. **Examine Sanitized Body:** Switch between the Extracted Plain Text view and the Sanitized HTML view (scripts and event handlers stripped for analyst safety).
 8. **Perform SOC Case Triage:** In the Case Triage section, change status from `NEW` to `IN_PROGRESS` or `ESCALATED`, add an analyst note, and observe immediate persistence.
-9. **Export PDF Forensic Report:** Click **"Export PDF"** to generate and download a formal two-pass forensic document formatted for law enforcement or corporate records.
+9. **Export PDF Forensic Report:** Click **"Export PDF"** to generate and download a full report for internal review.
 10. **Query Threat Intelligence:** Navigate to **Threat Intelligence** in the sidebar. Query IP `203.0.113.195` to view the honest attribution badge `[Demo Intelligence]`, or query an unknown domain to verify the `[Provider Not Configured]` graceful fallback.
 
 ---
@@ -390,18 +420,18 @@ $$\text{Threat Score} = \min\left(100, \sum \text{Factor Points}\right)$$
 - **HTML Sanitization:** Raw email HTML is strictly sanitized using BeautifulSoup; all `<script>`, `<iframe>`, `<object>`, `<embed>`, `<form>`, and inline `on*` JavaScript event handlers are stripped.
 - **Zero Shell Execution:** Email metadata, filenames, and extracted attachments are never passed to shell interpreters or system commands.
 - **Path Traversal Protection:** Filenames are sanitized with `os.path.basename` and random UUID identifiers.
-- **Privacy Notice:** Email bodies and extracted payloads are kept in local storage and never sent to unconfigured external cloud APIs.
+- **Privacy Notice:** The web client can cache case details locally and sends messages to the analysis server. Use synthetic inputs unless you control and trust the deployment.
 
 ---
 
 ## 13. Limitations & Future Scope
 
 - **Advanced Sandboxing:** Future iterations can integrate with an isolated Cuckoo or CAPEv2 sandbox for dynamic execution of suspicious attachments.
-- **DKIM Cryptographic Verification:** Currently verifies DKIM signature headers and DNS selector presence; offline mode does not perform live public DNS key lookups unless network is enabled.
+- **DKIM Cryptographic Verification:** Treat displayed DKIM results as header information. The presence of a signature alone does not establish validity.
 - **Multi-Tenant RBAC:** Can be expanded to support multi-tier SOC analyst permissions with Active Directory / LDAP authentication.
 
 ---
 
 ## 14. License
 
-This project is developed for the **Smart India Hackathon (SIH26106)** under the auspices of AICTE and is licensed under the MIT License.
+This project uses the [MIT License](LICENSE).

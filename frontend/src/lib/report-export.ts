@@ -1,14 +1,21 @@
+import { escapeReportText as text } from "@/lib/report-text.mjs";
 import { InvestigationDetail } from "./types";
 import { formatDate } from "./utils";
 
-export function exportInvestigationJSON(detail: InvestigationDetail) {
-  const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(detail, null, 2));
-  const downloadAnchor = document.createElement("a");
-  downloadAnchor.setAttribute("href", dataStr);
-  downloadAnchor.setAttribute("download", `forensic_report_${detail.id}.json`);
-  document.body.appendChild(downloadAnchor);
-  downloadAnchor.click();
-  downloadAnchor.remove();
+export function downloadJson(filename: string, text: string) {
+  const blob = new Blob([text], { type: "application/json;charset=utf-8" });
+  const url = URL.createObjectURL(blob);
+  const anchor = document.createElement("a");
+  anchor.href = url;
+  anchor.download = filename;
+  document.body.appendChild(anchor);
+  try {
+    anchor.click();
+  } finally {
+    anchor.remove();
+    // Let the browser start consuming the file before releasing the URL.
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
 }
 
 export function exportInvestigationPDF(detail: InvestigationDetail) {
@@ -31,7 +38,7 @@ export function exportInvestigationPDF(detail: InvestigationDetail) {
 <html>
 <head>
   <meta charset="utf-8"/>
-  <title>Forensic Report - ${detail.id}</title>
+  <title>Forensic Report - ${text(detail.id)}</title>
   <style>
     @media print {
       body { margin: 0; padding: 20px; font-size: 11px; }
@@ -149,29 +156,29 @@ export function exportInvestigationPDF(detail: InvestigationDetail) {
   <div class="header">
     <div>
       <h1 class="title">SIH26106 SOC Digital Forensics & Threat Intelligence Report</h1>
-      <div class="subtitle">Problem ID: SIH26106 | Case Dossier: <b>${detail.id}</b> | Generated: ${new Date().toUTCString()}</div>
+      <div class="subtitle">Problem ID: SIH26106 | Case Dossier: <b>${text(detail.id)}</b> | Generated: ${new Date().toUTCString()}</div>
     </div>
     <div>
-      <span class="badge">${detail.severity} (Score: ${detail.threat_score}/100)</span>
+      <span class="badge">${text(detail.severity)} (Score: ${text(detail.threat_score)}/100)</span>
     </div>
   </div>
 
   <div class="grid">
     <div class="card">
       <div class="card-title">Message Ingestion Metadata</div>
-      <div><strong>Subject:</strong> ${detail.subject}</div>
-      <div><strong>Sender (From):</strong> ${detail.sender}</div>
-      <div><strong>Recipient (To):</strong> ${detail.recipient}</div>
-      <div><strong>Transmission Date:</strong> ${formatDate(detail.email_date)}</div>
-      <div><strong>Observed Inbound Relay:</strong> ${detail.source_ip} (${detail.source_country})</div>
+      <div><strong>Subject:</strong> ${text(detail.subject)}</div>
+      <div><strong>Sender (From):</strong> ${text(detail.sender)}</div>
+      <div><strong>Recipient (To):</strong> ${text(detail.recipient)}</div>
+      <div><strong>Transmission Date:</strong> ${text(formatDate(detail.email_date))}</div>
+      <div><strong>Observed Inbound Relay:</strong> ${text(detail.source_ip)} (${text(detail.source_country)})</div>
     </div>
     <div class="card">
       <div class="card-title">Authentication Alignment Matrix</div>
-      <div><strong>Header Trust Score:</strong> <b>${detail.header_trust_score}/100</b></div>
-      <div><strong>SPF Record:</strong> <span class="${detail.spf_status === "Pass" ? "status-pass" : "status-fail"}">${detail.spf_status}</span></div>
-      <div><strong>DKIM Cryptography:</strong> <span class="${detail.dkim_status === "Pass" ? "status-pass" : "status-fail"}">${detail.dkim_status}</span></div>
-      <div><strong>DMARC Alignment:</strong> <span class="${detail.dmarc_status === "Pass" ? "status-pass" : "status-fail"}">${detail.dmarc_status}</span></div>
-      <div><strong>SOC Triage Status:</strong> <b>${detail.status}</b></div>
+      <div><strong>Header Trust Score:</strong> <b>${text(detail.header_trust_score)}/100</b></div>
+      <div><strong>SPF Record:</strong> <span class="${detail.spf_status === "Pass" ? "status-pass" : "status-fail"}">${text(detail.spf_status)}</span></div>
+      <div><strong>DKIM Cryptography:</strong> <span class="${detail.dkim_status === "Pass" ? "status-pass" : "status-fail"}">${text(detail.dkim_status)}</span></div>
+      <div><strong>DMARC Alignment:</strong> <span class="${detail.dmarc_status === "Pass" ? "status-pass" : "status-fail"}">${text(detail.dmarc_status)}</span></div>
+      <div><strong>SOC Triage Status:</strong> <b>${text(detail.status)}</b></div>
     </div>
   </div>
 
@@ -191,14 +198,14 @@ export function exportInvestigationPDF(detail: InvestigationDetail) {
           ? detail.analysis.threat_factors
               .map(
                 (f) => `<tr>
-            <td><b>${f.category}</b></td>
-            <td><b>${f.factor}</b><br/><small style="color:#64748b;">${f.description}</small></td>
-            <td class="factor-pts">+${f.points}</td>
-            <td><span class="code">${f.evidence}</span></td>
+            <td><b>${text(f.category)}</b></td>
+            <td><b>${text(f.factor)}</b><br/><small style="color:#64748b;">${text(f.description)}</small></td>
+            <td class="factor-pts">+${text(f.points)}</td>
+            <td><span class="code">${text(f.evidence)}</span></td>
           </tr>`
               )
               .join("")
-          : `<tr><td colspan="4" style="text-align: center; color: #166534;">No malicious threat factors identified. Verified safe.</td></tr>`
+          : `<tr><td colspan="4" style="text-align: center; color: #166534;">No threat factors reported.</td></tr>`
       }
     </tbody>
   </table>
@@ -220,11 +227,11 @@ export function exportInvestigationPDF(detail: InvestigationDetail) {
           ? detail.analysis.routing_hops
               .map(
                 (h) => `<tr>
-            <td>#${h.hop_number}</td>
-            <td><b>${h.from_hostname || h.from_ip}</b></td>
-            <td>${h.by_hostname || h.by_ip}</td>
-            <td>${h.city}, ${h.country}</td>
-            <td>${h.ip_classification}</td>
+            <td>#${text(h.hop_number)}</td>
+            <td><b>${text(h.from_hostname || h.from_ip)}</b></td>
+            <td>${text(h.by_hostname || h.by_ip)}</td>
+            <td>${text(h.city)}, ${text(h.country)}</td>
+            <td>${text(h.ip_classification)}</td>
           </tr>`
               )
               .join("")
@@ -243,8 +250,8 @@ export function exportInvestigationPDF(detail: InvestigationDetail) {
               .slice(0, 5)
               .map(
                 (u) => `<div style="margin-bottom: 6px;">
-            <div><b>${u.display_text}</b> (${u.risk_level})</div>
-            <div class="code">${u.full_url}</div>
+            <div><b>${text(u.display_text)}</b> (${text(u.risk_level)})</div>
+            <div class="code">${text(u.full_url)}</div>
           </div>`
               )
               .join("")
@@ -258,8 +265,8 @@ export function exportInvestigationPDF(detail: InvestigationDetail) {
           ? detail.analysis.attachments
               .map(
                 (a) => `<div style="margin-bottom: 6px;">
-            <div><b>${a.filename}</b> (${a.risk_level})</div>
-            <div class="code">SHA256: ${a.sha256}</div>
+            <div><b>${text(a.filename)}</b> (${text(a.risk_level)})</div>
+            <div class="code">SHA256: ${text(a.sha256)}</div>
           </div>`
               )
               .join("")
@@ -281,9 +288,9 @@ export function exportInvestigationPDF(detail: InvestigationDetail) {
       ${(detail.notes || [])
         .map(
           (n) => `<tr>
-        <td>${formatDate(n.timestamp)}</td>
-        <td><b>${n.author}</b></td>
-        <td>${n.content}</td>
+        <td>${text(formatDate(n.timestamp))}</td>
+        <td><b>${text(n.author)}</b></td>
+        <td>${text(n.content)}</td>
       </tr>`
         )
         .join("")}
@@ -291,7 +298,7 @@ export function exportInvestigationPDF(detail: InvestigationDetail) {
   </table>
 
   <div style="margin-top: 30px; border-top: 1px solid #e2e8f0; padding-top: 12px; font-size: 10px; color: #94a3b8; text-align: center;">
-    SIH26106 Threat Platform • Automated Digital Forensics Report • Court & SOC Admissible Artifact
+    SIH26106 Threat Platform • Automated Digital Forensics Report • For internal review
   </div>
 
   <script>

@@ -1,0 +1,22 @@
+{
+  "id": "DEMO-42",
+  "subject": "Revised meeting time",
+  "sender": "organizer@example.org",
+  "recipient": "team@example.org",
+  "threat_score": 12,
+  "header_trust_score": 90,
+  "severity": "SAFE",
+  "analysis": {
+    "authentication": {
+      "spf": { "status": "Pass" },
+      "dkim": { "status": "None" },
+      "dmarc": { "status": "Pass" }
+    },
+    "extracted_text_preview": "We have moved the meeting to room 42.",
+    "urls": [{ "full_url": "https://example.org/meetings/42" }],
+    "attachments": [],
+    "routing_hops": [{ "from_ip": "192.0.2.10" }],
+    "threat_factors": []
+  },
+  "notes": [{ "author": "Analyst", "content": "Check the revised time." }]
+}

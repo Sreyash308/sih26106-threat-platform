@@ -7,7 +7,6 @@ import {
   ShieldAlert,
   ArrowLeft,
   FileDown,
-  Download,
   CheckCircle2,
   Clock,
   Send,
@@ -23,7 +22,8 @@ import {
 import { fetchInvestigation, updateInvestigationStatus } from "@/lib/api";
 import { InvestigationDetail } from "@/lib/types";
 import { formatDate, getSeverityStyle, getStatusStyle } from "@/lib/utils";
-import { exportInvestigationPDF, exportInvestigationJSON } from "@/lib/report-export";
+import JsonExport from "@/components/reports/JsonExport";
+import { exportInvestigationPDF } from "@/lib/report-export";
 
 import ThreatGauge from "@/components/threat/ThreatGauge";
 import AuthCards from "@/components/authentication/AuthCards";
@@ -136,7 +136,7 @@ export default function InvestigationDetailPage() {
         </div>
 
         {/* Action Buttons: PDF, JSON, Mark Reviewed */}
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <button
             onClick={handleQuickMarkReviewed}
             className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-surface-border text-slate-300 text-xs font-semibold transition-colors"
@@ -153,13 +153,7 @@ export default function InvestigationDetailPage() {
             <span>Export PDF Report</span>
           </button>
 
-          <button
-            onClick={() => investigation && exportInvestigationJSON(investigation)}
-            className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-surface-border text-slate-300 text-xs font-semibold transition-colors cursor-pointer"
-          >
-            <Download className="w-3.5 h-3.5" />
-            <span>JSON</span>
-          </button>
+          <JsonExport id={investigation.id} detail={investigation} />
         </div>
       </div>
 
@@ -340,6 +334,7 @@ export default function InvestigationDetailPage() {
           investigationId={investigation.id}
           initialStatus={investigation.status}
           initialNotes={investigation.notes || []}
+          onNotesChange={(notes) => setInvestigation({ ...investigation, notes })}
           onStatusChange={(s) => setInvestigation({ ...investigation, status: s as any })}
         />
       )}
